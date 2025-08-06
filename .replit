@@ -4,25 +4,7 @@ modules = ["nodejs-20", "python-3.11"]
 channel = "stable-25_05"
 
 [workflows]
-runButton = "Flask Server"
-
-[[workflows.workflow]]
-name = "Project"
-mode = "parallel"
-author = "agent"
-
-[[workflows.workflow.tasks]]
-task = "workflow.run"
-args = "Static Web Server"
-
-[[workflows.workflow]]
-name = "Static Web Server"
-author = "agent"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "python -m http.server 5000"
-waitForPort = 5000
+runButton = "Project"
 
 [[workflows.workflow]]
 name = "Flask Server"
@@ -32,6 +14,24 @@ mode = "sequential"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "python app.py"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "HTTP Server"
+
+[[workflows.workflow]]
+name = "HTTP Server"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "python3 -m http.server 5000 --bind 0.0.0.0"
+waitForPort = 5000
 
 [[ports]]
 localPort = 5000
