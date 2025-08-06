@@ -294,8 +294,7 @@ class AuthManager {
             
             // Simulate redirect
             setTimeout(() => {
-                // In a real app, redirect to dashboard
-                alert('Login successful! This would redirect to the dashboard.');
+                window.location.href = 'dashboard.html';
             }, 1500);
             
         } catch (error) {
@@ -333,8 +332,7 @@ class AuthManager {
             
             // Simulate redirect
             setTimeout(() => {
-                // In a real app, redirect to dashboard or onboarding
-                alert('Account created successfully! This would redirect to onboarding.');
+                window.location.href = 'dashboard.html';
             }, 1500);
             
         } catch (error) {
