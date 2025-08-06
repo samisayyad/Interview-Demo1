@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, jsonify, session, redirect, url_for
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for, send_from_directory
 import os
 import json
 import hashlib
@@ -270,6 +270,22 @@ def api_health():
         'active_sessions': len([s for s in sessions_db.values() if s['expires'] > datetime.now()])
     }), 200
 
+# Static file routes
+@app.route('/styles/<path:filename>')
+def serve_styles(filename):
+    """Serve CSS files"""
+    return send_from_directory('styles', filename)
+
+@app.route('/scripts/<path:filename>')
+def serve_scripts(filename):
+    """Serve JavaScript files"""
+    return send_from_directory('scripts', filename)
+
+@app.route('/assets/<path:filename>')
+def serve_assets(filename):
+    """Serve asset files"""
+    return send_from_directory('assets', filename)
+
 # Error handlers
 @app.errorhandler(404)
 def page_not_found(error):
@@ -282,8 +298,9 @@ def internal_server_error(error):
         'message': 'Internal server error'
     }), 500
 
-# Template directory configuration
+# Template and static directory configuration
 app.template_folder = '.'
+app.static_folder = '.'
 
 if __name__ == '__main__':
     # Create some demo users for testing
