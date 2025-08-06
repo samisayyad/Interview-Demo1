@@ -1,148 +1,132 @@
+
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for, send_from_directory
-import os
-import json
 import hashlib
 import secrets
 from datetime import datetime, timedelta
 
+# Create Flask app
 app = Flask(__name__)
 
-# Set secret key for sessions
-app.secret_key = os.environ.get('SECRET_KEY', 'your-secret-key-change-in-production')
+# Secret key for sessions (change this in production)
+app.secret_key = 'your-secret-key-change-in-production'
 
-# In-memory storage for demo (use database in production)
-users_db = {}
-sessions_db = {}
+# Simple in-memory storage for users (use database in production)
+users = {}
+user_sessions = {}
 
-# Configuration
-app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=24)
+# Helper Functions
 
 def hash_password(password):
-    """Hash password using SHA-256"""
+    """Convert password to hash for security"""
     return hashlib.sha256(password.encode()).hexdigest()
 
-def generate_session_token():
-    """Generate a secure session token"""
+def create_session_token():
+    """Create a random session token"""
     return secrets.token_urlsafe(32)
 
-def validate_email(email):
-    """Basic email validation"""
-    import re
-    pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
-    return re.match(pattern, email) is not None
+def is_valid_email(email):
+    """Check if email format is valid"""
+    return '@' in email and '.' in email
 
-def validate_password_strength(password):
-    """Validate password strength"""
-    if len(password) < 8:
-        return False, "Password must be at least 8 characters long"
-    
-    has_upper = any(c.isupper() for c in password)
-    has_lower = any(c.islower() for c in password)
-    has_digit = any(c.isdigit() for c in password)
-    
-    strength_score = sum([has_upper, has_lower, has_digit, len(password) >= 12])
-    
-    if strength_score < 2:
-        return False, "Password is too weak"
-    
-    return True, "Password is strong enough"
-
-def is_authenticated():
-    """Check if user is authenticated"""
+def is_user_logged_in():
+    """Check if user is currently logged in"""
     if 'session_token' in session:
         token = session['session_token']
-        return token in sessions_db and sessions_db[token]['expires'] > datetime.now()
+        if token in user_sessions:
+            # Check if session hasn't expired
+            if user_sessions[token]['expires'] > datetime.now():
+                return True
     return False
 
 def get_current_user():
-    """Get current authenticated user"""
-    if is_authenticated():
+    """Get information about the currently logged in user"""
+    if is_user_logged_in():
         token = session['session_token']
-        return sessions_db[token]['user']
+        return user_sessions[token]['user']
     return None
 
-# Routes
+# Website Pages
+
 @app.route('/')
-def index():
-    """Landing page"""
+def home():
+    """Main landing page"""
     return render_template('index.html')
 
 @app.route('/login')
 def login_page():
-    """Login page"""
-    if is_authenticated():
+    """Login page - redirect to dashboard if already logged in"""
+    if is_user_logged_in():
         return redirect(url_for('dashboard'))
     return render_template('login.html')
 
 @app.route('/signup')
 def signup_page():
-    """Signup page"""
-    if is_authenticated():
+    """Signup page - redirect to dashboard if already logged in"""
+    if is_user_logged_in():
         return redirect(url_for('dashboard'))
     return render_template('signup.html')
 
 @app.route('/dashboard')
 def dashboard():
-    """Dashboard page - requires authentication"""
-    if not is_authenticated():
+    """Dashboard page - only accessible when logged in"""
+    if not is_user_logged_in():
         return redirect(url_for('login_page'))
     
     user = get_current_user()
     return render_template('dashboard.html', user=user)
 
-# API Routes
+# API Endpoints
+
 @app.route('/api/signup', methods=['POST'])
-def api_signup():
-    """Handle user signup"""
+def signup():
+    """Handle user registration"""
     try:
+        # Get data from form
         data = request.get_json()
-        print(f"Signup data received: {data}")  # Debug log
         
-        # Validate required fields
+        # Check if all required fields are provided
         required_fields = ['firstName', 'lastName', 'email', 'password']
         for field in required_fields:
             if not data.get(field):
-                print(f"Missing field: {field}")  # Debug log
                 return jsonify({
                     'success': False,
                     'message': f'{field} is required'
                 }), 400
         
+        # Get user data
         first_name = data['firstName'].strip()
         last_name = data['lastName'].strip()
         email = data['email'].strip().lower()
         password = data['password']
         
         # Validate email format
-        if not validate_email(email):
+        if not is_valid_email(email):
             return jsonify({
                 'success': False,
                 'message': 'Please enter a valid email address'
             }), 400
         
         # Check if user already exists
-        if email in users_db:
+        if email in users:
             return jsonify({
                 'success': False,
                 'message': 'An account with this email already exists'
             }), 400
         
-        # Validate password strength
-        is_strong, message = validate_password_strength(password)
-        if not is_strong:
+        # Check password length
+        if len(password) < 8:
             return jsonify({
                 'success': False,
-                'message': message
+                'message': 'Password must be at least 8 characters long'
             }), 400
         
         # Create new user
-        users_db[email] = {
+        users[email] = {
             'firstName': first_name,
             'lastName': last_name,
             'email': email,
             'password': hash_password(password),
-            'createdAt': datetime.now().isoformat(),
-            'lastLogin': None
+            'created_at': datetime.now().isoformat()
         }
         
         return jsonify({
@@ -157,18 +141,17 @@ def api_signup():
         }), 500
 
 @app.route('/api/login', methods=['POST'])
-def api_login():
+def login():
     """Handle user login"""
     try:
+        # Get data from form
         data = request.get_json()
-        print(f"Login data received: {data}")  # Debug log
         
         email = data.get('email', '').strip().lower()
         password = data.get('password', '')
-        remember = data.get('remember', False)
-        print(f"Login attempt for email: {email}")  # Debug log
+        remember_me = data.get('remember', False)
         
-        # Validate input
+        # Check if email and password are provided
         if not email or not password:
             return jsonify({
                 'success': False,
@@ -176,36 +159,39 @@ def api_login():
             }), 400
         
         # Check if user exists and password is correct
-        if email not in users_db or users_db[email]['password'] != hash_password(password):
+        if email not in users or users[email]['password'] != hash_password(password):
             return jsonify({
                 'success': False,
                 'message': 'Invalid email or password'
             }), 401
         
-        # Create session
-        session_token = generate_session_token()
-        expires = datetime.now() + (timedelta(days=30) if remember else timedelta(hours=24))
+        # Create user session
+        session_token = create_session_token()
         
-        sessions_db[session_token] = {
-            'user': users_db[email],
+        # Set session expiry (30 days if remember me, otherwise 24 hours)
+        if remember_me:
+            expires = datetime.now() + timedelta(days=30)
+        else:
+            expires = datetime.now() + timedelta(hours=24)
+        
+        # Save session
+        user_sessions[session_token] = {
+            'user': users[email],
             'expires': expires,
-            'createdAt': datetime.now()
+            'created_at': datetime.now()
         }
         
-        # Update last login
-        users_db[email]['lastLogin'] = datetime.now().isoformat()
-        
-        # Set session
+        # Set session cookie
         session['session_token'] = session_token
-        session.permanent = remember
+        session.permanent = remember_me
         
         return jsonify({
             'success': True,
             'message': 'Login successful!',
             'user': {
-                'firstName': users_db[email]['firstName'],
-                'lastName': users_db[email]['lastName'],
-                'email': users_db[email]['email']
+                'firstName': users[email]['firstName'],
+                'lastName': users[email]['lastName'],
+                'email': users[email]['email']
             }
         }), 200
         
@@ -216,15 +202,15 @@ def api_login():
         }), 500
 
 @app.route('/api/logout', methods=['POST'])
-def api_logout():
+def logout():
     """Handle user logout"""
     try:
         if 'session_token' in session:
             token = session['session_token']
-            # Remove session from database
-            if token in sessions_db:
-                del sessions_db[token]
-            # Clear session
+            # Remove session from memory
+            if token in user_sessions:
+                del user_sessions[token]
+            # Clear browser session
             session.clear()
         
         return jsonify({
@@ -239,42 +225,26 @@ def api_logout():
         }), 500
 
 @app.route('/api/user', methods=['GET'])
-def api_user():
+def get_user():
     """Get current user information"""
-    if not is_authenticated():
+    if not is_user_logged_in():
         return jsonify({
             'success': False,
-            'message': 'Not authenticated'
+            'message': 'Not logged in'
         }), 401
     
     user = get_current_user()
-    if user:
-        return jsonify({
-            'success': True,
-            'user': {
-                'firstName': user['firstName'],
-                'lastName': user['lastName'],
-                'email': user['email'],
-                'lastLogin': user['lastLogin']
-            }
-        }), 200
-    else:
-        return jsonify({
-            'success': False,
-            'message': 'User not found'
-        }), 404
-
-@app.route('/api/health', methods=['GET'])
-def api_health():
-    """Health check endpoint"""
     return jsonify({
-        'status': 'healthy',
-        'timestamp': datetime.now().isoformat(),
-        'users_count': len(users_db),
-        'active_sessions': len([s for s in sessions_db.values() if s['expires'] > datetime.now()])
+        'success': True,
+        'user': {
+            'firstName': user['firstName'],
+            'lastName': user['lastName'],
+            'email': user['email']
+        }
     }), 200
 
-# Static file routes
+# File serving routes
+
 @app.route('/styles/<path:filename>')
 def serve_styles(filename):
     """Serve CSS files"""
@@ -287,38 +257,42 @@ def serve_scripts(filename):
 
 @app.route('/assets/<path:filename>')
 def serve_assets(filename):
-    """Serve asset files"""
+    """Serve image and other asset files"""
     return send_from_directory('assets', filename)
 
 # Error handlers
+
 @app.errorhandler(404)
 def page_not_found(error):
+    """Handle 404 errors by showing home page"""
     return render_template('index.html'), 404
 
 @app.errorhandler(500)
-def internal_server_error(error):
+def internal_error(error):
+    """Handle 500 errors"""
     return jsonify({
         'success': False,
         'message': 'Internal server error'
     }), 500
 
-# Template and static directory configuration
+# Configuration
 app.template_folder = '.'
 app.static_folder = '.'
 
+# Run the application
 if __name__ == '__main__':
-    # Create some demo users for testing
-    users_db['demo@example.com'] = {
+    # Create a demo user for testing
+    users['demo@example.com'] = {
         'firstName': 'Demo',
         'lastName': 'User',
         'email': 'demo@example.com',
         'password': hash_password('password123'),
-        'createdAt': datetime.now().isoformat(),
-        'lastLogin': None
+        'created_at': datetime.now().isoformat()
     }
     
-    print("AI Interview Assistant Backend Starting...")
-    print("Demo user: demo@example.com / password123")
-    print("Server running on http://0.0.0.0:5000")
+    print("🚀 Interview Assistant App Starting...")
+    print("📧 Demo user: demo@example.com")
+    print("🔐 Demo password: password123")
+    print("🌐 Server running on http://0.0.0.0:5000")
     
     app.run(host='0.0.0.0', port=5000, debug=True)
