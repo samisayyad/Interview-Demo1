@@ -96,11 +96,13 @@ def api_signup():
     """Handle user signup"""
     try:
         data = request.get_json()
+        print(f"Signup data received: {data}")  # Debug log
         
         # Validate required fields
         required_fields = ['firstName', 'lastName', 'email', 'password']
         for field in required_fields:
             if not data.get(field):
+                print(f"Missing field: {field}")  # Debug log
                 return jsonify({
                     'success': False,
                     'message': f'{field} is required'
@@ -159,10 +161,12 @@ def api_login():
     """Handle user login"""
     try:
         data = request.get_json()
+        print(f"Login data received: {data}")  # Debug log
         
         email = data.get('email', '').strip().lower()
         password = data.get('password', '')
         remember = data.get('remember', False)
+        print(f"Login attempt for email: {email}")  # Debug log
         
         # Validate input
         if not email or not password:

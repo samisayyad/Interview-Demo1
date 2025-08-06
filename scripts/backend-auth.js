@@ -80,17 +80,21 @@ class BackendAuthManager {
         // Show loading state
         this.setButtonLoading(submitBtn, true);
         
+        const loginData = {
+            email: formData.get('email'),
+            password: formData.get('password'),
+            remember: formData.get('remember') === 'on'
+        };
+        
+        console.log('Login data being sent:', loginData); // Debug log
+        
         try {
             const response = await fetch(`${this.apiBase}/login`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({
-                    email: formData.get('email'),
-                    password: formData.get('password'),
-                    remember: formData.get('remember') === 'on'
-                })
+                body: JSON.stringify(loginData)
             });
             
             const data = await response.json();
@@ -126,18 +130,22 @@ class BackendAuthManager {
         // Show loading state
         this.setButtonLoading(submitBtn, true);
         
+        const signupData = {
+            firstName: formData.get('firstName'),
+            lastName: formData.get('lastName'),
+            email: formData.get('email'),
+            password: formData.get('password')
+        };
+        
+        console.log('Signup data being sent:', signupData); // Debug log
+        
         try {
             const response = await fetch(`${this.apiBase}/signup`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({
-                    firstName: formData.get('firstName'),
-                    lastName: formData.get('lastName'),
-                    email: formData.get('email'),
-                    password: formData.get('password')
-                })
+                body: JSON.stringify(signupData)
             });
             
             const data = await response.json();
