@@ -54,11 +54,21 @@ class AuthManager {
         const signupForm = document.getElementById('signupForm');
 
         if (loginForm) {
-            loginForm.addEventListener('submit', (e) => this.handleLogin(e));
+            loginForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                this.handleLogin(e);
+                return false;
+            });
         }
 
         if (signupForm) {
-            signupForm.addEventListener('submit', (e) => this.handleSignup(e));
+            signupForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                this.handleSignup(e);
+                return false;
+            });
         }
     }
 
