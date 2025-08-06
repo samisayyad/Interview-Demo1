@@ -266,6 +266,7 @@ class AuthManager {
 
     async handleLogin(e) {
         e.preventDefault();
+        e.stopPropagation();
         
         const form = e.target;
         if (!this.validateForm(form)) {
@@ -294,7 +295,7 @@ class AuthManager {
             
             // Simulate redirect
             setTimeout(() => {
-                window.location.href = 'dashboard.html';
+                window.location.replace('dashboard.html');
             }, 1500);
             
         } catch (error) {
@@ -306,6 +307,7 @@ class AuthManager {
 
     async handleSignup(e) {
         e.preventDefault();
+        e.stopPropagation();
         
         const form = e.target;
         if (!this.validateForm(form)) {
@@ -332,7 +334,7 @@ class AuthManager {
             
             // Simulate redirect to login page
             setTimeout(() => {
-                window.location.href = 'login.html';
+                window.location.replace('login.html');
             }, 1500);
             
         } catch (error) {
