@@ -1,0 +1,65 @@
+# AI Interview Assistant
+
+## Overview
+
+An AI-powered interview preparation platform that provides real-time feedback on speech patterns, body language analysis, and includes an intelligent chatbot for interview guidance. The system helps users improve their interview skills through comprehensive AI-driven analysis and personalized coaching.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Static Web Application**: Built with vanilla HTML, CSS, and JavaScript
+- **Multi-page Structure**: Separate pages for landing, authentication (login/signup), and core functionality
+- **Component-based CSS**: Uses CSS custom properties for consistent theming and maintainable styles
+- **Authentication Module**: Client-side authentication manager with real-time validation and password management
+- **Responsive Design**: Mobile-first approach with modern UI/UX principles
+
+### Backend Architecture (Planned)
+- **Flask Web Framework**: Python-based backend for handling API routes and business logic
+- **Route Structure**:
+  - Landing page route (/)
+  - Interview feedback route (/feedback)
+  - Chatbot interaction route (/chatbot)
+- **AI Model Integration**: Multiple AI services for different analysis types
+- **RESTful API Design**: Clean separation between frontend and backend services
+
+### AI Analysis Components
+- **Speech Analysis**: Integration with Wav2Vec or DeepSpeech for real-time speech feedback
+- **Body Language Analysis**: MediaPipe or OpenPose for posture and gesture detection
+- **Natural Language Processing**: GPT or BERT models for content analysis and suggestions
+- **Chatbot Intelligence**: GPT-3 or similar for conversational interview assistance
+
+### Authentication System
+- **Client-side Validation**: Real-time form validation with user feedback
+- **Password Security**: Toggle visibility and strength validation
+- **Session Management**: User preferences and state persistence
+- **Form Handling**: Separate login and signup flows with validation
+
+### User Interface Design
+- **Modern Design System**: Clean, professional interface with consistent branding
+- **Interactive Elements**: Smooth animations and transitions
+- **Accessibility**: Font Awesome icons and semantic HTML structure
+- **Feature Showcase**: Grid-based feature cards highlighting core capabilities
+- **Dual Authentication Layout**: Split-screen design for login/signup pages
+
+## External Dependencies
+
+### Frontend Dependencies
+- **Google Fonts**: Inter font family for consistent typography
+- **Font Awesome**: Icon library (v6.0.0) for UI elements and visual indicators
+- **CDN Integration**: External resources loaded via CDN for optimal performance
+
+### AI/ML Services (Planned Integration)
+- **Speech Processing**: Wav2Vec2 or DeepSpeech for speech analysis
+- **Computer Vision**: MediaPipe for body language and gesture recognition
+- **Natural Language**: OpenAI GPT-3/4 or Hugging Face BERT for text analysis
+- **Conversational AI**: Chatbot framework for interview assistance and tips
+
+### Backend Services (Planned)
+- **Flask Framework**: Python web framework for API development
+- **Database**: Data persistence layer for user profiles and session history
+- **Model Hosting**: AI model deployment and inference services
+- **Authentication**: User management and session handling services
