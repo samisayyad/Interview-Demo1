@@ -6,17 +6,13 @@ class PracticeTestManager {
         this.questions = [];
         this.currentQuestion = 0;
         this.answers = [];
-        this.timeLeft = 15 * 60; // 15 minutes in seconds
-        this.timer = null;
         this.init();
     }
 
     async init() {
         try {
             await this.loadQuestions();
-            this.setupTimer();
             this.renderTest();
-            this.startTimer();
         } catch (error) {
             console.error('Error initializing practice test:', error);
             this.showError('Failed to load practice questions. Please try again.');
@@ -35,29 +31,7 @@ class PracticeTestManager {
         this.answers = new Array(this.questions.length).fill(null);
     }
 
-    setupTimer() {
-        this.timer = setInterval(() => {
-            this.timeLeft--;
-            this.updateTimerDisplay();
-
-            if (this.timeLeft <= 0) {
-                this.autoSubmit();
-            }
-        }, 1000);
-    }
-
-    updateTimerDisplay() {
-        const minutes = Math.floor(this.timeLeft / 60);
-        const seconds = this.timeLeft % 60;
-        const timeDisplay = document.getElementById('timeDisplay');
-        
-        timeDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-        
-        // Change color when time is running out
-        if (this.timeLeft <= 300) { // Last 5 minutes
-            timeDisplay.style.color = 'var(--error-color)';
-        }
-    }
+    
 
     renderTest() {
         const loadingState = document.getElementById('loadingState');
@@ -200,16 +174,10 @@ class PracticeTestManager {
         this.submitTest();
     }
 
-    autoSubmit() {
-        clearInterval(this.timer);
-        alert('Time\'s up! Your test will be submitted automatically.');
-        this.submitTest();
-    }
+    
 
     async submitTest() {
         try {
-            clearInterval(this.timer);
-            
             const response = await fetch('/api/practice/submit', {
                 method: 'POST',
                 headers: {
