@@ -16,21 +16,13 @@ task = "shell.exec"
 args = "python app.py"
 
 [[workflows.workflow]]
-name = "Project"
+name = "Flask Server"
 mode = "parallel"
 author = "agent"
 
 [[workflows.workflow.tasks]]
-task = "workflow.run"
-args = "HTTP Server"
-
-[[workflows.workflow]]
-name = "HTTP Server"
-author = "agent"
-
-[[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "python3 -m http.server 5000 --bind 0.0.0.0"
+args = "python app.py"
 waitForPort = 5000
 
 [[ports]]

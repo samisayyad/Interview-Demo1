@@ -1,102 +1,106 @@
 // Dashboard JavaScript Module
 class DashboardManager {
     constructor() {
-        this.userData = this.getUserData();
+        this.user = null;
         this.init();
     }
 
-    init() {
+    async init() {
+        await this.checkAuthentication();
         this.setupEventListeners();
-        this.loadUserData();
-        this.triggerAnimations();
-        this.checkAuthentication();
+        this.initializeUserInterface();
+    }
+
+    async checkAuthentication() {
+        try {
+            const response = await fetch('/api/user');
+            const data = await response.json();
+            
+            if (data.success && data.user) {
+                this.user = data.user;
+                this.updateUserInterface();
+            } else {
+                // Redirect to login if not authenticated
+                window.location.href = '/login';
+                return;
+            }
+        } catch (error) {
+            console.error('Authentication check failed:', error);
+            window.location.href = '/login';
+        }
     }
 
     setupEventListeners() {
         // User menu toggle
         const userMenuBtn = document.getElementById('userMenuBtn');
         const userDropdown = document.getElementById('userDropdown');
-
+        
         if (userMenuBtn && userDropdown) {
             userMenuBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                userDropdown.classList.toggle('active');
+                userDropdown.classList.toggle('show');
             });
-
+            
             // Close dropdown when clicking outside
-            document.addEventListener('click', () => {
-                userDropdown.classList.remove('active');
-            });
-
-            userDropdown.addEventListener('click', (e) => {
-                e.stopPropagation();
+            document.addEventListener('click', (e) => {
+                if (!userMenuBtn.contains(e.target)) {
+                    userDropdown.classList.remove('show');
+                }
             });
         }
 
         // Logout functionality
         const logoutBtn = document.getElementById('logoutBtn');
         if (logoutBtn) {
-            logoutBtn.addEventListener('click', () => this.logout());
+            logoutBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                this.handleLogout();
+            });
         }
 
-        // Quick action buttons
+        // Feature buttons (coming soon alerts)
+        const featureBtns = document.querySelectorAll('.feature-btn[disabled]');
+        featureBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                this.showComingSoonAlert();
+            });
+        });
+
+        // Action cards
         const startInterviewBtn = document.getElementById('startInterviewBtn');
         const chatbotBtn = document.getElementById('chatbotBtn');
-        const getStartedBtn = document.getElementById('getStartedBtn');
-
+        
         if (startInterviewBtn) {
-            startInterviewBtn.addEventListener('click', () => this.startInterview());
+            startInterviewBtn.addEventListener('click', () => {
+                this.showComingSoonAlert('Interview Practice feature');
+            });
         }
-
+        
         if (chatbotBtn) {
-            chatbotBtn.addEventListener('click', () => this.openChatbot());
-        }
-
-        if (getStartedBtn) {
-            getStartedBtn.addEventListener('click', () => this.startInterview());
+            chatbotBtn.addEventListener('click', () => {
+                this.showComingSoonAlert('Interview Chatbot feature');
+            });
         }
     }
 
-    checkAuthentication() {
-        // Check if user is authenticated
-        const authStatus = sessionStorage.getItem('authStatus');
-        if (authStatus !== 'authenticated') {
-            // Redirect to login if not authenticated
-            window.location.href = 'login.html';
-            return;
+    updateUserInterface() {
+        if (!this.user) return;
+
+        // Update user name in the header
+        const userNameElement = document.getElementById('userName');
+        if (userNameElement) {
+            userNameElement.textContent = `${this.user.firstName} ${this.user.lastName}`;
+        }
+
+        // Update welcome message
+        const welcomeTitle = document.querySelector('.welcome-title');
+        if (welcomeTitle) {
+            welcomeTitle.textContent = `Ready to ace your next interview, ${this.user.firstName}?`;
         }
     }
 
-    getUserData() {
-        try {
-            const userData = sessionStorage.getItem('userData');
-            return userData ? JSON.parse(userData) : null;
-        } catch (error) {
-            console.warn('Failed to parse user data:', error);
-            return null;
-        }
-    }
-
-    loadUserData() {
-        const userNameSpan = document.getElementById('userName');
-
-        if (this.userData && userNameSpan) {
-            const firstName = this.userData.firstName || this.userData.email || 'User';
-            userNameSpan.textContent = `Welcome, ${firstName}!`;
-        }
-    }
-
-    startInterview() {
-        // For now, show a coming soon message
-        this.showNotification('Interview Practice coming soon! We\'re working hard to bring you this feature.', 'info');
-    }
-
-    openChatbot() {
-        // For now, show a coming soon message
-        this.showNotification('AI Chatbot coming soon! Get ready for personalized interview tips and guidance.', 'info');
-    }
-
-    async logout() {
+    async handleLogout() {
         try {
             const response = await fetch('/api/logout', {
                 method: 'POST',
@@ -104,191 +108,146 @@ class DashboardManager {
                     'Content-Type': 'application/json',
                 }
             });
-
-            if (response.ok) {
-                // Clear local storage
-                sessionStorage.removeItem('authStatus');
-                sessionStorage.removeItem('userData');
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                // Clear any local storage
                 localStorage.removeItem('userPreferences');
-
-                // Redirect to login
-                window.location.href = '/login';
+                
+                // Show success message briefly
+                this.showNotification('Logged out successfully', 'success');
+                
+                // Redirect to login page
+                setTimeout(() => {
+                    window.location.href = '/login';
+                }, 1000);
             } else {
-                throw new Error('Logout failed');
+                this.showNotification('Logout failed. Please try again.', 'error');
             }
         } catch (error) {
             console.error('Logout error:', error);
-            // Force redirect even if logout fails
-            window.location.href = '/login';
+            this.showNotification('Logout failed. Please try again.', 'error');
         }
+    }
+
+    showComingSoonAlert(feature = 'This feature') {
+        this.showNotification(`${feature} is coming soon! We're working hard to bring you the best AI-powered interview experience.`, 'info');
     }
 
     showNotification(message, type = 'info') {
         // Create notification element
         const notification = document.createElement('div');
         notification.className = `notification notification-${type}`;
-
-        // Set up notification content
-        const icon = this.getNotificationIcon(type);
+        
+        const icons = {
+            success: 'fas fa-check-circle',
+            error: 'fas fa-exclamation-circle',
+            info: 'fas fa-info-circle',
+            warning: 'fas fa-exclamation-triangle'
+        };
+        
+        const colors = {
+            success: { bg: '#f0fdf4', border: '#bbf7d0', text: '#16a34a' },
+            error: { bg: '#fef2f2', border: '#fecaca', text: '#dc2626' },
+            info: { bg: '#f0f9ff', border: '#bae6fd', text: '#0284c7' },
+            warning: { bg: '#fffbeb', border: '#fed7aa', text: '#d97706' }
+        };
+        
+        const color = colors[type] || colors.info;
+        
         notification.innerHTML = `
-            <div class="notification-content">
-                <i class="${icon}"></i>
+            <div style="
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: ${color.bg};
+                color: ${color.text};
+                border: 1px solid ${color.border};
+                padding: 16px 20px;
+                border-radius: 8px;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+                z-index: 1000;
+                max-width: 400px;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                font-family: 'Inter', sans-serif;
+                font-size: 14px;
+                line-height: 1.4;
+            ">
+                <i class="${icons[type]}" style="font-size: 16px; flex-shrink: 0;"></i>
                 <span>${message}</span>
+                <button onclick="this.parentElement.parentElement.remove()" style="
+                    background: none;
+                    border: none;
+                    color: ${color.text};
+                    font-size: 16px;
+                    cursor: pointer;
+                    padding: 0;
+                    margin-left: auto;
+                    opacity: 0.7;
+                    flex-shrink: 0;
+                ">×</button>
             </div>
-            <button class="notification-close">
-                <i class="fas fa-times"></i>
-            </button>
         `;
-
-        // Add styles
-        Object.assign(notification.style, {
-            position: 'fixed',
-            top: '20px',
-            right: '20px',
-            maxWidth: '400px',
-            padding: '16px 20px',
-            borderRadius: '8px',
-            boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)',
-            backgroundColor: this.getNotificationColor(type),
-            color: type === 'info' ? '#1e40af' : type === 'success' ? '#166534' : '#dc2626',
-            border: `1px solid ${this.getNotificationBorderColor(type)}`,
-            zIndex: '1000',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '12px',
-            transform: 'translateX(100%)',
-            transition: 'transform 0.3s ease'
-        });
-
-        // Style notification content
-        const content = notification.querySelector('.notification-content');
-        Object.assign(content.style, {
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            fontSize: '14px',
-            fontWeight: '500'
-        });
-
-        // Style close button
-        const closeBtn = notification.querySelector('.notification-close');
-        Object.assign(closeBtn.style, {
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            color: 'inherit',
-            fontSize: '12px',
-            padding: '4px',
-            borderRadius: '4px',
-            transition: 'background-color 0.2s ease'
-        });
-
-        closeBtn.addEventListener('click', () => this.hideNotification(notification));
-        closeBtn.addEventListener('mouseenter', () => {
-            closeBtn.style.backgroundColor = 'rgba(0, 0, 0, 0.1)';
-        });
-        closeBtn.addEventListener('mouseleave', () => {
-            closeBtn.style.backgroundColor = 'transparent';
-        });
-
-        // Add to page
+        
         document.body.appendChild(notification);
-
-        // Animate in
-        requestAnimationFrame(() => {
-            notification.style.transform = 'translateX(0)';
-        });
-
-        // Auto-hide after 5 seconds
+        
+        // Auto-remove after 5 seconds
         setTimeout(() => {
-            this.hideNotification(notification);
+            if (notification && notification.parentNode) {
+                notification.remove();
+            }
         }, 5000);
     }
 
-    getNotificationIcon(type) {
-        const icons = {
-            info: 'fas fa-info-circle',
-            success: 'fas fa-check-circle',
-            warning: 'fas fa-exclamation-triangle',
-            error: 'fas fa-exclamation-circle'
-        };
-        return icons[type] || icons.info;
+    initializeUserInterface() {
+        // Add smooth transitions to interactive elements
+        const interactiveElements = document.querySelectorAll('.action-card, .feature-btn, .dropdown-item');
+        
+        interactiveElements.forEach(element => {
+            element.style.transition = 'transform 0.2s ease, box-shadow 0.2s ease';
+            
+            element.addEventListener('mouseenter', () => {
+                if (!element.disabled) {
+                    element.style.transform = 'translateY(-2px)';
+                    element.style.boxShadow = '0 8px 25px rgba(0, 0, 0, 0.15)';
+                }
+            });
+            
+            element.addEventListener('mouseleave', () => {
+                element.style.transform = 'translateY(0)';
+                element.style.boxShadow = '';
+            });
+        });
+
+        // Initialize dashboard animations
+        this.triggerEntryAnimations();
     }
 
-    getNotificationColor(type) {
-        const colors = {
-            info: '#dbeafe',
-            success: '#d1fae5',
-            warning: '#fef3c7',
-            error: '#fee2e2'
-        };
-        return colors[type] || colors.info;
-    }
-
-    getNotificationBorderColor(type) {
-        const colors = {
-            info: '#93c5fd',
-            success: '#86efac',
-            warning: '#fcd34d',
-            error: '#fca5a5'
-        };
-        return colors[type] || colors.info;
-    }
-
-    hideNotification(notification) {
-        notification.style.transform = 'translateX(100%)';
-        setTimeout(() => {
-            if (notification.parentNode) {
-                notification.parentNode.removeChild(notification);
-            }
-        }, 300);
-    }
-
-    triggerAnimations() {
-        // Add entrance animations to sections
-        const sections = document.querySelectorAll('.welcome-section, .quick-actions, .features-section, .activity-section');
-
-        sections.forEach((section, index) => {
-            section.classList.add('fade-in-up');
-            section.style.animationDelay = `${index * 0.1}s`;
+    triggerEntryAnimations() {
+        const animatedElements = document.querySelectorAll('.welcome-section, .quick-actions, .features-section');
+        
+        animatedElements.forEach((element, index) => {
+            element.style.opacity = '0';
+            element.style.transform = 'translateY(30px)';
+            
+            setTimeout(() => {
+                element.style.transition = 'opacity 0.8s ease, transform 0.8s ease';
+                element.style.opacity = '1';
+                element.style.transform = 'translateY(0)';
+            }, index * 200);
         });
     }
-
-    // Utility method to format dates
-    formatDate(date) {
-        return new Intl.DateTimeFormat('en-US', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric'
-        }).format(new Date(date));
-    }
-
-    // Utility method to calculate time ago
-    timeAgo(date) {
-        const now = new Date();
-        const diffInMs = now - new Date(date);
-        const diffInHours = Math.floor(diffInMs / (1000 * 60 * 60));
-        const diffInDays = Math.floor(diffInHours / 24);
-
-        if (diffInHours < 1) {
-            return 'Just now';
-        } else if (diffInHours < 24) {
-            return `${diffInHours} hour${diffInHours > 1 ? 's' : ''} ago`;
-        } else if (diffInDays < 7) {
-            return `${diffInDays} day${diffInDays > 1 ? 's' : ''} ago`;
-        } else {
-            return this.formatDate(date);
-        }
-    }
 }
 
-// Global function to initialize dashboard
-function initializeDashboard() {
+// Initialize dashboard when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
     new DashboardManager();
-}
+});
 
 // Export for potential module use
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { DashboardManager, initializeDashboard };
+    module.exports = { DashboardManager };
 }

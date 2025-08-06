@@ -18,14 +18,22 @@ Preferred communication style: Simple, everyday language.
 - **Dashboard Interface**: Post-login dashboard with user management, feature overview, and progress tracking
 - **Responsive Design**: Mobile-first approach with modern UI/UX principles
 
-### Backend Architecture (Planned)
+### Backend Architecture
 - **Flask Web Framework**: Python-based backend for handling API routes and business logic
 - **Route Structure**:
   - Landing page route (/)
-  - Interview feedback route (/feedback)
-  - Chatbot interaction route (/chatbot)
-- **AI Model Integration**: Multiple AI services for different analysis types
-- **RESTful API Design**: Clean separation between frontend and backend services
+  - Login page route (/login)
+  - Signup page route (/signup)
+  - Dashboard route (/dashboard) - requires authentication
+- **API Endpoints**:
+  - POST /api/signup - User registration with validation
+  - POST /api/login - User authentication with session management
+  - POST /api/logout - Session termination
+  - GET /api/user - Current user information
+  - GET /api/health - Server health check
+- **Authentication System**: Session-based authentication with secure token generation
+- **Data Storage**: In-memory storage for demo (includes demo user: demo@example.com / password123)
+- **Security Features**: Password hashing, email validation, password strength checking
 
 ### AI Analysis Components
 - **Speech Analysis**: Integration with Wav2Vec or DeepSpeech for real-time speech feedback
