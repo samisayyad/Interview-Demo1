@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Practice Test - AI Interview Assistant</title>
+    <link rel="stylesheet" href="styles/main.css">
+    <link rel="stylesheet" href="styles/practice.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="practice-container">
+        <!-- Header -->
+        <header class="practice-header">
+            <div class="header-content">
+                <div class="logo-container">
+                    <img src="assets/logo.svg" alt="AI Interview Assistant" class="logo">
+                    <h1 class="brand-name">AI Interview Assistant</h1>
+                </div>
+                
+                <div class="header-actions">
+                    <div class="test-progress">
+                        <span id="questionCounter">Question 1 of 10</span>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                    </div>
+                    <div class="timer" id="timer">
+                        <i class="fas fa-clock"></i>
+                        <span id="timeDisplay">15:00</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="practice-main">
+            <!-- Loading State -->
+            <div id="loadingState" class="loading-state">
+                <div class="spinner"></div>
+                <p>Loading questions...</p>
+            </div>
+
+            <!-- Test Container -->
+            <div id="testContainer" class="test-container" style="display: none;">
+                <div class="question-card">
+                    <div class="question-header">
+                        <h3 id="domainTitle">Practice Test</h3>
+                        <span id="questionNumber">Question 1</span>
+                    </div>
+                    
+                    <div class="question-content">
+                        <p id="questionText">Loading question...</p>
+                        
+                        <div class="options-container" id="optionsContainer">
+                            <!-- Options will be populated by JavaScript -->
+                        </div>
+                    </div>
+                    
+                    <div class="question-actions">
+                        <button class="btn btn-secondary" id="prevBtn" disabled>
+                            <i class="fas fa-arrow-left"></i>
+                            Previous
+                        </button>
+                        <button class="btn btn-primary" id="nextBtn" disabled>
+                            Next
+                            <i class="fas fa-arrow-right"></i>
+                        </button>
+                        <button class="btn btn-success" id="submitBtn" style="display: none;">
+                            <i class="fas fa-check"></i>
+                            Submit Test
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Container -->
+            <div id="resultsContainer" class="results-container" style="display: none;">
+                <div class="results-card">
+                    <div class="results-header">
+                        <div class="results-icon" id="resultsIcon">
+                            <i class="fas fa-trophy"></i>
+                        </div>
+                        <h3 id="resultsTitle">Test Completed!</h3>
+                        <p id="resultsSubtitle">Here are your results</p>
+                    </div>
+                    
+                    <div class="results-stats">
+                        <div class="stat-item">
+                            <div class="stat-circle" id="scoreCircle">
+                                <span id="scorePercentage">0%</span>
+                            </div>
+                            <p>Overall Score</p>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="correctAnswers">0</div>
+                            <p>Correct Answers</p>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="totalQuestions">10</div>
+                            <p>Total Questions</p>
+                        </div>
+                    </div>
+                    
+                    <div class="results-actions">
+                        <button class="btn btn-primary" id="retakeBtn">
+                            <i class="fas fa-redo"></i>
+                            Take Again
+                        </button>
+                        <a href="/practice" class="btn btn-secondary">
+                            <i class="fas fa-list"></i>
+                            Choose Another Domain
+                        </a>
+                        <a href="/dashboard" class="btn btn-outline">
+                            <i class="fas fa-home"></i>
+                            Back to Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Get domain from URL
+        const domain = window.location.pathname.split('/').pop();
+    </script>
+    <script src="scripts/practice-test.js"></script>
+</body>
+</html>
