@@ -328,11 +328,11 @@ class AuthManager {
             // Store authentication status
             this.setAuthStatus(true, formData);
             
-            this.showSuccess(form, 'Account created successfully! Redirecting...');
+            this.showSuccess(form, 'Account created successfully! Please sign in to continue...');
             
-            // Simulate redirect
+            // Simulate redirect to login page
             setTimeout(() => {
-                window.location.href = 'dashboard.html';
+                window.location.href = 'login.html';
             }, 1500);
             
         } catch (error) {
