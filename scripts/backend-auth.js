@@ -1,39 +1,28 @@
-// Backend-integrated Authentication JavaScript Module
+
+// Backend Authentication Handler for Flask API
 class BackendAuthManager {
     constructor() {
-        this.currentForm = null;
-        this.validators = {};
-        this.init();
+        this.apiBase = '/api';
+        this.setupEventHandlers();
     }
 
-    init() {
-        this.setupEventListeners();
-        this.loadUserPreferences();
-    }
-
-    setupEventListeners() {
-        document.addEventListener('DOMContentLoaded', () => {
-            // Password toggle functionality
-            this.setupPasswordToggles();
-            
-            // Form submission handlers
-            this.setupFormHandlers();
-            
-            // Real-time validation
-            this.setupRealTimeValidation();
-            
-            // Animation triggers
-            this.triggerAnimations();
-        });
+    setupEventHandlers() {
+        // Password visibility toggles
+        this.setupPasswordToggles();
+        
+        // Form validation
+        this.setupFormValidation();
+        
+        // Real-time validation
+        this.setupRealTimeValidation();
     }
 
     setupPasswordToggles() {
         const toggleButtons = document.querySelectorAll('.password-toggle');
-        
         toggleButtons.forEach(button => {
             button.addEventListener('click', (e) => {
                 e.preventDefault();
-                const input = button.closest('.input-wrapper').querySelector('input');
+                const input = button.parentElement.querySelector('.form-input');
                 const icon = button.querySelector('i');
                 
                 if (input.type === 'password') {
@@ -49,7 +38,7 @@ class BackendAuthManager {
         });
     }
 
-    setupFormHandlers() {
+    setupFormValidation() {
         const loginForm = document.getElementById('loginForm');
         const signupForm = document.getElementById('signupForm');
 
@@ -85,52 +74,39 @@ class BackendAuthManager {
         e.preventDefault();
         
         const form = e.target;
-        if (!this.validateForm(form)) {
-            return;
-        }
+        const formData = new FormData(form);
+        const submitBtn = form.querySelector('button[type="submit"]');
         
-        const email = form.email.value.trim();
-        const password = form.password.value;
-        const remember = form.remember?.checked || false;
-        
-        this.setLoadingState(form, true);
+        // Show loading state
+        this.setButtonLoading(submitBtn, true);
         
         try {
-            const response = await fetch('/api/login', {
+            const response = await fetch(`${this.apiBase}/login`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    email: email,
-                    password: password,
-                    remember: remember
+                    email: formData.get('email'),
+                    password: formData.get('password'),
+                    remember: formData.get('remember') === 'on'
                 })
             });
             
             const data = await response.json();
             
             if (data.success) {
-                // Store user preferences
-                if (remember) {
-                    this.saveUserPreferences({ email, remember: true });
-                }
-                
-                this.showSuccess(form, data.message + ' Redirecting...');
-                
-                // Redirect to dashboard
+                this.showMessage('Login successful! Redirecting...', 'success');
                 setTimeout(() => {
                     window.location.href = '/dashboard';
-                }, 1500);
+                }, 1000);
             } else {
-                this.showFormError(form, data.message);
+                this.showMessage(data.message, 'error');
             }
-            
         } catch (error) {
-            console.error('Login error:', error);
-            this.showFormError(form, 'Login failed. Please check your connection and try again.');
+            this.showMessage('Network error. Please try again.', 'error');
         } finally {
-            this.setLoadingState(form, false);
+            this.setButtonLoading(submitBtn, false);
         }
     }
 
@@ -138,197 +114,113 @@ class BackendAuthManager {
         e.preventDefault();
         
         const form = e.target;
-        if (!this.validateForm(form)) {
+        const formData = new FormData(form);
+        const submitBtn = form.querySelector('button[type="submit"]');
+        
+        // Validate passwords match
+        if (formData.get('password') !== formData.get('confirmPassword')) {
+            this.showFieldError('confirmPassword', 'Passwords do not match');
             return;
         }
         
-        const formData = {
-            firstName: form.firstName.value.trim(),
-            lastName: form.lastName.value.trim(),
-            email: form.email.value.trim(),
-            password: form.password.value,
-            confirmPassword: form.confirmPassword.value
-        };
-        
-        this.setLoadingState(form, true);
+        // Show loading state
+        this.setButtonLoading(submitBtn, true);
         
         try {
-            const response = await fetch('/api/signup', {
+            const response = await fetch(`${this.apiBase}/signup`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify(formData)
+                body: JSON.stringify({
+                    firstName: formData.get('firstName'),
+                    lastName: formData.get('lastName'),
+                    email: formData.get('email'),
+                    password: formData.get('password')
+                })
             });
             
             const data = await response.json();
             
             if (data.success) {
-                this.showSuccess(form, data.message + ' Redirecting...');
-                
-                // Redirect to login page
+                this.showMessage('Account created successfully! Redirecting to login...', 'success');
                 setTimeout(() => {
                     window.location.href = '/login';
                 }, 1500);
             } else {
-                this.showFormError(form, data.message);
+                this.showMessage(data.message, 'error');
             }
-            
         } catch (error) {
-            console.error('Signup error:', error);
-            this.showFormError(form, 'Failed to create account. Please check your connection and try again.');
+            this.showMessage('Network error. Please try again.', 'error');
         } finally {
-            this.setLoadingState(form, false);
+            this.setButtonLoading(submitBtn, false);
         }
     }
 
     validateField(input) {
         const value = input.value.trim();
-        const fieldName = input.id;
-        let isValid = true;
-        let errorMessage = '';
-
-        // Clear previous errors
+        const fieldName = input.name;
+        
         this.clearErrors(input);
-
+        
         switch (fieldName) {
+            case 'email':
+                if (!this.isValidEmail(value)) {
+                    this.showFieldError(fieldName, 'Please enter a valid email address');
+                }
+                break;
+            case 'password':
+                if (value.length < 8) {
+                    this.showFieldError(fieldName, 'Password must be at least 8 characters long');
+                }
+                break;
             case 'firstName':
             case 'lastName':
-                if (!value) {
-                    errorMessage = 'This field is required';
-                    isValid = false;
-                } else if (value.length < 2) {
-                    errorMessage = 'Must be at least 2 characters';
-                    isValid = false;
-                } else if (!/^[a-zA-Z\s]+$/.test(value)) {
-                    errorMessage = 'Only letters and spaces allowed';
-                    isValid = false;
-                }
-                break;
-
-            case 'email':
-                if (!value) {
-                    errorMessage = 'Email is required';
-                    isValid = false;
-                } else if (!this.isValidEmail(value)) {
-                    errorMessage = 'Please enter a valid email address';
-                    isValid = false;
-                }
-                break;
-
-            case 'password':
-                if (!value) {
-                    errorMessage = 'Password is required';
-                    isValid = false;
-                } else {
-                    const strength = this.getPasswordStrength(value);
-                    if (strength < 2) {
-                        errorMessage = 'Password is too weak';
-                        isValid = false;
-                    }
-                }
-                break;
-
-            case 'confirmPassword':
-                const password = document.getElementById('password')?.value;
-                if (!value) {
-                    errorMessage = 'Please confirm your password';
-                    isValid = false;
-                } else if (value !== password) {
-                    errorMessage = 'Passwords do not match';
-                    isValid = false;
+                if (value.length < 2) {
+                    this.showFieldError(fieldName, 'Name must be at least 2 characters long');
                 }
                 break;
         }
-
-        if (!isValid) {
-            this.showError(input, errorMessage);
-        } else {
-            this.showSuccess(input);
-        }
-
-        return isValid;
-    }
-
-    validateForm(form) {
-        const inputs = form.querySelectorAll('.form-input');
-        let isValid = true;
-        
-        inputs.forEach(input => {
-            if (!this.validateField(input)) {
-                isValid = false;
-            }
-        });
-        
-        // Check terms agreement for signup
-        if (form.id === 'signupForm') {
-            const termsCheckbox = document.getElementById('terms');
-            if (!termsCheckbox?.checked) {
-                const termsError = document.getElementById('termsError');
-                if (termsError) {
-                    termsError.textContent = 'You must agree to the terms and conditions';
-                }
-                isValid = false;
-            }
-        }
-        
-        return isValid;
     }
 
     validatePasswordMatch() {
-        const password = document.getElementById('password')?.value;
-        const confirmPassword = document.getElementById('confirmPassword');
+        const password = document.getElementById('password').value;
+        const confirmPassword = document.getElementById('confirmPassword').value;
         
-        if (confirmPassword && confirmPassword.value && password !== confirmPassword.value) {
-            this.showError(confirmPassword, 'Passwords do not match');
-            return false;
-        } else if (confirmPassword && confirmPassword.value) {
-            this.showSuccess(confirmPassword);
-            return true;
+        if (confirmPassword && password !== confirmPassword) {
+            this.showFieldError('confirmPassword', 'Passwords do not match');
+        } else {
+            this.clearErrors(document.getElementById('confirmPassword'));
         }
-        
-        return true;
     }
 
     updatePasswordStrength(password) {
-        const strengthIndicator = document.getElementById('passwordStrength');
-        if (!strengthIndicator) return;
-
-        const strengthFill = strengthIndicator.querySelector('.strength-fill');
-        const strengthText = strengthIndicator.querySelector('.strength-text');
+        const strengthElement = document.getElementById('passwordStrength');
+        if (!strengthElement) return;
         
-        const strength = this.getPasswordStrength(password);
-        const strengthLabels = ['Very Weak', 'Weak', 'Fair', 'Good', 'Strong'];
-        const strengthClasses = ['very-weak', 'weak', 'fair', 'good', 'strong'];
+        const strength = this.calculatePasswordStrength(password);
+        const strengthBar = strengthElement.querySelector('.strength-fill');
+        const strengthText = strengthElement.querySelector('.strength-text');
         
-        // Remove all strength classes
-        strengthFill.classList.remove('weak', 'fair', 'good', 'strong');
-        
-        if (password.length > 0) {
-            strengthFill.classList.add(strengthClasses[strength]);
-            strengthText.textContent = strengthLabels[strength];
-        } else {
-            strengthText.textContent = 'Password strength';
-        }
+        strengthBar.style.width = `${strength.percentage}%`;
+        strengthBar.className = `strength-fill strength-${strength.level}`;
+        strengthText.textContent = strength.text;
     }
 
-    getPasswordStrength(password) {
+    calculatePasswordStrength(password) {
         let score = 0;
         
-        // Length check
-        if (password.length >= 8) score++;
-        if (password.length >= 12) score++;
+        if (password.length >= 8) score += 25;
+        if (password.length >= 12) score += 25;
+        if (/[a-z]/.test(password)) score += 15;
+        if (/[A-Z]/.test(password)) score += 15;
+        if (/[0-9]/.test(password)) score += 10;
+        if (/[^A-Za-z0-9]/.test(password)) score += 10;
         
-        // Character variety checks
-        if (/[a-z]/.test(password)) score++;
-        if (/[A-Z]/.test(password)) score++;
-        if (/[0-9]/.test(password)) score++;
-        if (/[^A-Za-z0-9]/.test(password)) score++;
-        
-        // Bonus for length
-        if (password.length >= 16) score++;
-        
-        return Math.min(4, Math.floor(score / 2));
+        if (score < 30) return { level: 'weak', text: 'Weak', percentage: score };
+        if (score < 60) return { level: 'medium', text: 'Medium', percentage: score };
+        if (score < 90) return { level: 'strong', text: 'Strong', percentage: score };
+        return { level: 'very-strong', text: 'Very Strong', percentage: score };
     }
 
     isValidEmail(email) {
@@ -336,136 +228,78 @@ class BackendAuthManager {
         return emailRegex.test(email);
     }
 
-    showError(input, message) {
-        input.classList.add('error');
-        input.classList.remove('success');
+    showFieldError(fieldName, message) {
+        const errorElement = document.getElementById(`${fieldName}Error`);
+        const inputElement = document.getElementById(fieldName);
         
-        const errorElement = document.getElementById(input.id + 'Error');
         if (errorElement) {
             errorElement.textContent = message;
+            errorElement.style.display = 'block';
         }
-    }
-
-    showSuccess(input) {
-        input.classList.add('success');
-        input.classList.remove('error');
         
-        const errorElement = document.getElementById(input.id + 'Error');
-        if (errorElement) {
-            errorElement.textContent = '';
+        if (inputElement) {
+            inputElement.classList.add('error');
         }
     }
 
     clearErrors(input) {
-        input.classList.remove('error', 'success');
+        const fieldName = input.name || input.id;
+        const errorElement = document.getElementById(`${fieldName}Error`);
         
-        const errorElement = document.getElementById(input.id + 'Error');
         if (errorElement) {
             errorElement.textContent = '';
-        }
-    }
-
-    setLoadingState(form, loading) {
-        const submitButton = form.querySelector('button[type="submit"]');
-        const buttonText = submitButton.querySelector('.btn-text');
-        const buttonLoader = submitButton.querySelector('.btn-loader');
-        
-        if (loading) {
-            submitButton.disabled = true;
-            buttonText.style.opacity = '0';
-            buttonLoader.style.display = 'block';
-        } else {
-            submitButton.disabled = false;
-            buttonText.style.opacity = '1';
-            buttonLoader.style.display = 'none';
-        }
-    }
-
-    showFormError(form, message) {
-        // Create or update error message at top of form
-        let errorDiv = form.querySelector('.form-error');
-        if (!errorDiv) {
-            errorDiv = document.createElement('div');
-            errorDiv.className = 'form-error';
-            form.insertBefore(errorDiv, form.firstChild);
+            errorElement.style.display = 'none';
         }
         
-        errorDiv.innerHTML = `
-            <div style="background: #fef2f2; color: #dc2626; padding: 12px; border-radius: 8px; border: 1px solid #fecaca; margin-bottom: 16px;">
-                <i class="fas fa-exclamation-circle" style="margin-right: 8px;"></i>
-                ${message}
-            </div>
-        `;
+        input.classList.remove('error');
+    }
+
+    showMessage(message, type) {
+        // Create or update message element
+        let messageElement = document.getElementById('authMessage');
         
-        // Auto-remove after 5 seconds
-        setTimeout(() => {
-            if (errorDiv && errorDiv.parentNode) {
-                errorDiv.remove();
-            }
-        }, 5000);
-    }
-
-    showSuccess(form, message) {
-        // Create or update success message at top of form
-        let successDiv = form.querySelector('.form-success');
-        if (!successDiv) {
-            successDiv = document.createElement('div');
-            successDiv.className = 'form-success';
-            form.insertBefore(successDiv, form.firstChild);
-        }
-        
-        successDiv.innerHTML = `
-            <div style="background: #f0fdf4; color: #16a34a; padding: 12px; border-radius: 8px; border: 1px solid #bbf7d0; margin-bottom: 16px;">
-                <i class="fas fa-check-circle" style="margin-right: 8px;"></i>
-                ${message}
-            </div>
-        `;
-    }
-
-    saveUserPreferences(preferences) {
-        localStorage.setItem('userPreferences', JSON.stringify(preferences));
-    }
-
-    loadUserPreferences() {
-        try {
-            const preferences = JSON.parse(localStorage.getItem('userPreferences') || '{}');
+        if (!messageElement) {
+            messageElement = document.createElement('div');
+            messageElement.id = 'authMessage';
+            messageElement.className = 'auth-message';
             
-            // Pre-fill email if remembered
-            if (preferences.email && preferences.remember) {
-                const emailInput = document.getElementById('email');
-                const rememberCheckbox = document.getElementById('remember');
-                
-                if (emailInput) emailInput.value = preferences.email;
-                if (rememberCheckbox) rememberCheckbox.checked = true;
-            }
-        } catch (error) {
-            console.warn('Failed to load user preferences:', error);
+            const form = document.querySelector('.form');
+            form.insertBefore(messageElement, form.firstChild);
         }
-    }
-
-    triggerAnimations() {
-        // Trigger entrance animations
-        const animatedElements = document.querySelectorAll('.auth-form, .sidebar-content');
         
-        animatedElements.forEach((element, index) => {
-            element.style.opacity = '0';
-            element.style.transform = 'translateY(20px)';
-            
+        messageElement.textContent = message;
+        messageElement.className = `auth-message ${type}`;
+        messageElement.style.display = 'block';
+        
+        // Auto-hide success messages
+        if (type === 'success') {
             setTimeout(() => {
-                element.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
-                element.style.opacity = '1';
-                element.style.transform = 'translateY(0)';
-            }, index * 200);
-        });
+                messageElement.style.display = 'none';
+            }, 3000);
+        }
+    }
+
+    setButtonLoading(button, isLoading) {
+        const btnText = button.querySelector('.btn-text');
+        const btnLoader = button.querySelector('.btn-loader');
+        
+        if (isLoading) {
+            btnText.style.display = 'none';
+            btnLoader.style.display = 'flex';
+            button.disabled = true;
+        } else {
+            btnText.style.display = 'block';
+            btnLoader.style.display = 'none';
+            button.disabled = false;
+        }
     }
 }
 
-// Global function to initialize backend auth
+// Initialize authentication manager
 function initializeBackendAuth(formType) {
-    new BackendAuthManager();
+    window.authManager = new BackendAuthManager();
+    console.log(`Backend auth initialized for ${formType} form`);
 }
 
-// Export for potential module use
-if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { BackendAuthManager, initializeBackendAuth };
-}
+// Export for global usage
+window.initializeBackendAuth = initializeBackendAuth;
