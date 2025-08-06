@@ -290,8 +290,19 @@ class AuthManager {
         this.setLoadingState(form, true);
         
         try {
-            // Simulate API call
-            await this.simulateApiCall();
+            const response = await fetch('/api/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ email, password })
+            });
+            
+            const data = await response.json();
+            
+            if (!response.ok) {
+                throw new Error(data.error || 'Login failed');
+            }
             
             // Store user preferences
             if (remember) {
@@ -299,17 +310,17 @@ class AuthManager {
             }
             
             // Store authentication status
-            this.setAuthStatus(true, { email });
+            this.setAuthStatus(true, data.user);
             
             this.showSuccess(form, 'Login successful! Redirecting...');
             
-            // Simulate redirect
+            // Redirect to dashboard
             setTimeout(() => {
-                window.location.replace('dashboard.html');
+                window.location.replace('/dashboard');
             }, 1500);
             
         } catch (error) {
-            this.showFormError(form, 'Invalid email or password. Please try again.');
+            this.showFormError(form, error.message || 'Invalid email or password. Please try again.');
         } finally {
             this.setLoadingState(form, false);
         }
@@ -334,21 +345,29 @@ class AuthManager {
         this.setLoadingState(form, true);
         
         try {
-            // Simulate API call
-            await this.simulateApiCall(2000); // Longer delay for signup
+            const response = await fetch('/api/signup', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            });
             
-            // Store authentication status
-            this.setAuthStatus(true, formData);
+            const data = await response.json();
+            
+            if (!response.ok) {
+                throw new Error(data.error || 'Signup failed');
+            }
             
             this.showSuccess(form, 'Account created successfully! Please sign in to continue...');
             
-            // Simulate redirect to login page
+            // Redirect to login page
             setTimeout(() => {
-                window.location.replace('login.html');
+                window.location.replace('/login');
             }, 1500);
             
         } catch (error) {
-            this.showFormError(form, 'Failed to create account. Please try again.');
+            this.showFormError(form, error.message || 'Failed to create account. Please try again.');
         } finally {
             this.setLoadingState(form, false);
         }

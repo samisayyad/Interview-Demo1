@@ -16,7 +16,7 @@ class DashboardManager {
         // User menu toggle
         const userMenuBtn = document.getElementById('userMenuBtn');
         const userDropdown = document.getElementById('userDropdown');
-        
+
         if (userMenuBtn && userDropdown) {
             userMenuBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -79,7 +79,7 @@ class DashboardManager {
 
     loadUserData() {
         const userNameSpan = document.getElementById('userName');
-        
+
         if (this.userData && userNameSpan) {
             const firstName = this.userData.firstName || this.userData.email || 'User';
             userNameSpan.textContent = `Welcome, ${firstName}!`;
@@ -96,26 +96,38 @@ class DashboardManager {
         this.showNotification('AI Chatbot coming soon! Get ready for personalized interview tips and guidance.', 'info');
     }
 
-    logout() {
-        // Clear authentication data
-        sessionStorage.removeItem('authStatus');
-        sessionStorage.removeItem('userData');
-        localStorage.removeItem('userPreferences');
-        
-        // Show logout message
-        this.showNotification('You have been logged out successfully.', 'success');
-        
-        // Redirect to home page after a short delay
-        setTimeout(() => {
-            window.location.href = 'index.html';
-        }, 1500);
+    async logout() {
+        try {
+            const response = await fetch('/api/logout', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            });
+
+            if (response.ok) {
+                // Clear local storage
+                sessionStorage.removeItem('authStatus');
+                sessionStorage.removeItem('userData');
+                localStorage.removeItem('userPreferences');
+
+                // Redirect to login
+                window.location.href = '/login';
+            } else {
+                throw new Error('Logout failed');
+            }
+        } catch (error) {
+            console.error('Logout error:', error);
+            // Force redirect even if logout fails
+            window.location.href = '/login';
+        }
     }
 
     showNotification(message, type = 'info') {
         // Create notification element
         const notification = document.createElement('div');
         notification.className = `notification notification-${type}`;
-        
+
         // Set up notification content
         const icon = this.getNotificationIcon(type);
         notification.innerHTML = `
@@ -236,7 +248,7 @@ class DashboardManager {
     triggerAnimations() {
         // Add entrance animations to sections
         const sections = document.querySelectorAll('.welcome-section, .quick-actions, .features-section, .activity-section');
-        
+
         sections.forEach((section, index) => {
             section.classList.add('fade-in-up');
             section.style.animationDelay = `${index * 0.1}s`;
